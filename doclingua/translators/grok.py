@@ -9,9 +9,9 @@ Environment:
   DOCLINGUA_GROK_TEMPERATURE  sent only if set
   DOCLINGUA_GROK_TIMEOUT      seconds per request (300)
 
-Prompts, batching and answer parsing are the same as in GigaChatTranslator,
-only the transport is different. Requests go with store=false so document
-text is not kept on the xAI side.
+Prompts, batching and answer parsing come from LLMTranslator, this module
+only talks to the API. Requests go with store=false so document text is not
+kept on the xAI side.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ import time
 from typing import Any, Dict, Optional, Tuple
 
 from .base import TranslatorError
-from .gigachat import GigaChatTranslator
+from .llm import LLMTranslator
 
 logger = logging.getLogger("doclingua.grok")
 
@@ -64,12 +64,11 @@ def _error_text(resp: Any) -> str:
     return str(err or body)[:300]
 
 
-class GrokTranslator(GigaChatTranslator):
+class GrokTranslator(LLMTranslator):
     name = "grok"
 
     def __init__(self, client: Any = None):
         # client: httpx.Client with base_url and auth set (tests pass a mock)
-        super().__init__()
         self._client = client
         self._lock = threading.Lock()
         env = os.environ

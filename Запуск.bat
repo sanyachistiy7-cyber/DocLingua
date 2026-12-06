@@ -19,12 +19,12 @@ if not exist "%PY%" (
   pause
   exit /b 1
 )
-"%PY%" -c "import fastapi, uvicorn, dotenv, fitz, docx, gigachat" 2>nul
+"%PY%" -c "import fastapi, uvicorn, dotenv, fitz, docx, httpx" 2>nul
 if errorlevel 1 (
   echo Ставлю зависимости, это займёт несколько минут ...
   "%PY%" -m pip install -r requirements.txt
 )
-"%PY%" -c "import fastapi, uvicorn, dotenv, fitz, docx, gigachat" 2>nul
+"%PY%" -c "import fastapi, uvicorn, dotenv, fitz, docx, httpx" 2>nul
 if errorlevel 1 (
   echo [ОШИБКА] Зависимости не установились, смотрите сообщения выше.
   pause
@@ -34,7 +34,7 @@ if errorlevel 1 (
 rem --- 2. Настройки ---
 if not exist ".env" (
   copy /y ".env.example" ".env" >nul
-  echo Создан файл .env. Для GigaChat впишите туда GIGACHAT_CREDENTIALS, без ключа работает лёгкий Opus.
+  echo Создан файл .env. Для Grok впишите туда XAI_API_KEY, без ключа работает лёгкий Opus.
 )
 
 rem --- 3. Уже запущен? ---

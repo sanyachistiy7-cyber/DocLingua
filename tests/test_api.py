@@ -36,7 +36,7 @@ def test_meta_endpoints():
     assert {"code": "ru", "name": "Russian", "label": "Русский"} in langs["languages"]
     assert ".pdf" in langs["formats"]
     eng = c.get("/api/engines").json()["engines"]
-    assert eng["gigachat"]["available"] is False and eng["pseudo"]["available"]
+    assert eng["grok"]["available"] is False and eng["pseudo"]["available"]
 
 
 def test_pdf_job_roundtrip():
@@ -65,7 +65,7 @@ def test_validation_errors():
     assert c.post("/api/jobs", files={"file": ("a.exe", b"x")}, data={"target_lang": "ru"}).status_code == 422
     assert c.post("/api/jobs", files={"file": ("a.txt", b"hello")}, data={"target_lang": "xx"}).status_code == 422
     assert c.post("/api/jobs", files={"file": ("a.pdf", b"not a pdf")}).status_code == 422
-    assert c.post("/api/jobs", files={"file": ("a.txt", b"hi")}, data={"engine": "gigachat"}).status_code == 503
+    assert c.post("/api/jobs", files={"file": ("a.txt", b"hi")}, data={"engine": "grok"}).status_code == 503
     assert c.get("/api/jobs/nope/result").status_code == 404
     bad = c.post("/api/jobs", files={"file": ("a.txt", b"hi")}, data={"output_format": "xls"})
     assert bad.status_code == 422

@@ -249,7 +249,7 @@ class OpusTranslator(Translator):
         if pair not in self._paths:
             have = ", ".join(f"{a}->{b}" for a, b in self.pairs) or "нет моделей"
             raise TranslatorError(
-                f"Opus не умеет {src}->{tgt} (есть: {have}). Используйте GigaChat."
+                f"Opus не умеет {src}->{tgt} (есть: {have}). Используйте Grok."
             )
         with self._lock:
             if pair not in self._models:

@@ -1,9 +1,7 @@
 """
 Settings from environment variables (DOCLINGUA_*).
 
-GigaChat itself is configured by the SDK's own GIGACHAT_* variables
-(GIGACHAT_CREDENTIALS, GIGACHAT_SCOPE, GIGACHAT_MODEL, GIGACHAT_BASE_URL, …),
-Grok by XAI_API_KEY, XAI_MODEL, XAI_BASE_URL.
+Grok is configured by XAI_API_KEY, XAI_MODEL, XAI_BASE_URL.
 """
 
 from __future__ import annotations
@@ -37,8 +35,7 @@ def _env_bool(name: str, default: bool) -> bool:
 
 @dataclass(frozen=True)
 class Settings:
-    # gigachat | grok | opus | pseudo; empty -> the first configured of
-    # gigachat, grok, else opus
+    # grok | opus | pseudo; empty -> grok if XAI_API_KEY is set, else opus
     engine: str
     models_dir: Path
     work_dir: Path

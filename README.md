@@ -2,7 +2,7 @@
 
 [Русская версия](README.ru.md)
 
-Translates PDF, DOCX, TXT and MD documents with an LLM (GigaChat or Grok) and keeps the layout: columns, images, tables, fonts, headers and footers. Only the language changes.
+Translates PDF, DOCX, TXT and MD documents with Grok and keeps the layout: columns, images, tables, fonts, headers and footers. Only the language changes.
 
 Comes as a FastAPI service with a simple upload page, and as a Python package you can plug into your own backend.
 
@@ -27,12 +27,11 @@ How the translation itself works:
 
 | engine | what | notes |
 |---|---|---|
-| `gigachat` | GigaChat API | any language pair |
-| `grok` | xAI Grok, Responses API | any language pair |
+| `grok` | xAI Grok, Responses API | main engine, any language pair |
 | `opus` | Opus-MT via CTranslate2, runs locally | en-ru and ru-en only, for checking without an API key |
 | `pseudo` | fake translation | for layout tests |
 
-New engines are added by subclassing `Translator` in `doclingua/translators/base.py`.
+Another chat model can be added by subclassing `LLMTranslator` in `doclingua/translators/llm.py` and implementing `_chat()`: prompts, batching and answer parsing are shared.
 
 ## Running
 
@@ -63,17 +62,9 @@ XAI_MODEL=grok-4.7
 
 Requests go with `store: false`, so document text is not kept on the xAI side. `DOCLINGUA_GROK_MAX_TOKENS` (16000 by default) is the output limit per request, reasoning tokens included.
 
-GigaChat:
-
-```
-GIGACHAT_CREDENTIALS=<authorization key>
-GIGACHAT_SCOPE=GIGACHAT_API_PERS
-GIGACHAT_MODEL=GigaChat-2-Max
-```
-
 Useful ones:
 
-- `DOCLINGUA_ENGINE`: `gigachat`, `grok`, `opus` or `pseudo`. Empty means the first one with a key set (GigaChat, then Grok), otherwise Opus.
+- `DOCLINGUA_ENGINE`: `grok`, `opus` or `pseudo`. Empty means Grok if `XAI_API_KEY` is set, otherwise Opus.
 - `DOCLINGUA_OUTPUT_FORMAT`: `docx` or `original`.
 - `DOCLINGUA_MAX_UPLOAD_MB`, `DOCLINGUA_MAX_PAGES`: limits.
 - `DOCLINGUA_BATCH_CHARS`, `DOCLINGUA_BATCH_ITEMS`: batch size for the LLM.
@@ -139,7 +130,7 @@ doclingua/
   markup.py         inline formatting to tags and back
   formats/          pdf.py, docx.py, text.py, word.py (Word builder)
   ocr.py            PaddleOCR
-  translators/      gigachat.py, grok.py, opus.py, pseudo.py, llm.py
+  translators/      llm.py (shared LLM logic), grok.py, opus.py, pseudo.py
   static/index.html upload page
 tests/
 models/

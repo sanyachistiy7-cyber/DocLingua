@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Перевод PDF, DOCX, TXT и MD через LLM (GigaChat или Grok) с сохранением оформления: колонки, картинки, таблицы, шрифты, колонтитулы. Меняется только язык.
+Перевод PDF, DOCX, TXT и MD через Grok с сохранением оформления: колонки, картинки, таблицы, шрифты, колонтитулы. Меняется только язык.
 
 Работает как сервис на FastAPI со страницей загрузки или как Python-пакет внутри другого проекта.
 
@@ -27,12 +27,11 @@
 
 | движок | что | заметки |
 |---|---|---|
-| `gigachat` | GigaChat API | любые пары языков |
-| `grok` | xAI Grok, Responses API | любые пары языков |
+| `grok` | xAI Grok, Responses API | основной, любые пары языков |
 | `opus` | Opus-MT через CTranslate2, локально | только en-ru и ru-en, для проверки без ключа |
 | `pseudo` | псевдоперевод | для тестов разметки |
 
-Новый движок добавляется наследником `Translator` из `doclingua/translators/base.py`.
+Другую чат-модель можно подключить наследником `LLMTranslator` из `doclingua/translators/llm.py`, реализовав `_chat()`: промпты, пачки и разбор ответов общие.
 
 ## Запуск
 
@@ -51,18 +50,6 @@ copy .env.example .env
 
 OCR (`paddleocr`, `paddlepaddle`) и Opus (`ctranslate2`, `sentencepiece`) необязательны. Как скачать модели Opus, написано в [models/README.md](models/README.md).
 
-## GigaChat
-
-В `.env`:
-
-```
-GIGACHAT_CREDENTIALS=<ключ авторизации>
-GIGACHAT_SCOPE=GIGACHAT_API_PERS
-GIGACHAT_MODEL=GigaChat-2-Max
-```
-
-Для своей установки `GIGACHAT_BASE_URL`. Если ругается на SSL, указать сертификат Минцифры в `GIGACHAT_CA_BUNDLE_FILE`. Остальные настройки в `.env.example`.
-
 ## Grok
 
 В `.env`:
@@ -74,7 +61,7 @@ XAI_MODEL=grok-4.7
 
 Запросы уходят с `store: false`, текст документов у xAI не сохраняется. `DOCLINGUA_GROK_MAX_TOKENS` (по умолчанию 16000) - лимит ответа на запрос вместе с рассуждениями модели.
 
-Если ключ задан и у GigaChat, и у Grok, по умолчанию берётся GigaChat. Выбрать явно: `DOCLINGUA_ENGINE=grok`. Без ключей используется Opus из `models/`.
+Остальные настройки в `.env.example`. Без ключа используется Opus из `models/`.
 
 ## Подключение к другому проекту
 
@@ -134,7 +121,7 @@ doclingua/
   markup.py         инлайн-оформление в теги и обратно
   formats/          pdf.py, docx.py, text.py, word.py (сборка Word)
   ocr.py            PaddleOCR
-  translators/      gigachat.py, grok.py, opus.py, pseudo.py, llm.py
+  translators/      llm.py (общая логика LLM), grok.py, opus.py, pseudo.py
   static/index.html страница загрузки
 tests/
 models/

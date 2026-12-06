@@ -1,4 +1,4 @@
-"""Translation engines: gigachat and grok (LLM), opus (light, local), pseudo (tests)."""
+"""Translation engines: grok (main), opus (light, local), pseudo (tests)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Dict, Optional
 from ..config import get_settings
 from .base import Translator, TranslatorError
 
-ENGINES = ("gigachat", "grok", "opus", "pseudo")
+ENGINES = ("grok", "opus", "pseudo")
 
 _instances: Dict[str, Translator] = {}
 _lock = threading.Lock()
@@ -18,14 +18,9 @@ def default_engine() -> str:
     configured = get_settings().engine
     if configured:
         return configured
-    from .gigachat import GigaChatTranslator
     from .grok import GrokTranslator
 
-    if GigaChatTranslator.configured():
-        return "gigachat"
-    if GrokTranslator.configured():
-        return "grok"
-    return "opus"
+    return "grok" if GrokTranslator.configured() else "opus"
 
 
 def get_translator(name: Optional[str] = None) -> Translator:
@@ -35,15 +30,7 @@ def get_translator(name: Optional[str] = None) -> Translator:
     with _lock:
         tr = _instances.get(name)
         if tr is None:
-            if name == "gigachat":
-                from .gigachat import GigaChatTranslator
-
-                if not GigaChatTranslator.configured():
-                    raise TranslatorError(
-                        "GigaChat не настроен: задайте GIGACHAT_CREDENTIALS (и GIGACHAT_SCOPE)"
-                    )
-                tr = GigaChatTranslator()
-            elif name == "grok":
+            if name == "grok":
                 from .grok import GrokTranslator
 
                 if not GrokTranslator.configured():
@@ -62,13 +49,11 @@ def get_translator(name: Optional[str] = None) -> Translator:
 
 
 def engines_status() -> Dict[str, dict]:
-    from .gigachat import GigaChatTranslator
     from .grok import GrokTranslator
     from .opus import OpusTranslator
 
     opus_pairs = OpusTranslator().pairs
     return {
-        "gigachat": {"available": GigaChatTranslator.configured(), "pairs": "any"},
         "grok": {"available": GrokTranslator.configured(), "pairs": "any"},
         "opus": {
             "available": bool(opus_pairs),
