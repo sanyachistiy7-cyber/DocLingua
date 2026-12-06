@@ -1,0 +1,27 @@
+# Core: documents
+pymupdf>=1.24.10
+python-docx>=1.1
+lxml
+numpy
+
+# API
+fastapi>=0.110
+uvicorn>=0.29
+python-dotenv
+python-multipart
+httpx
+
+# LLM engines (Grok goes over plain HTTP)
+gigachat>=0.1.30
+
+# OCR for scanned PDFs (optional: without it scans stay untranslated with an error)
+paddleocr>=3.0
+paddlepaddle>=3.0
+opencv-python
+
+# Light local engine for testing (Opus-MT en↔ru, models/opus_*)
+ctranslate2>=4.0
+sentencepiece
+
+# Tests
+pytest

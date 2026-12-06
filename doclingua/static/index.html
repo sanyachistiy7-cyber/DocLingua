@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocLingua</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1d2330; --muted: #6b7280;
+    --line: #dfe3ea; --accent: #2f6fde; --accent-text: #ffffff;
+    --ok: #1f8a4c; --err: #c23b3b; --warn: #a86b00; --drop: #eef3fd;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181e; --card: #1e232b; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #2f3642; --accent: #5b8ff0; --accent-text: #0f1218;
+      --ok: #4cc283; --err: #f07b7b; --warn: #e3b04b; --drop: #1f2a3d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 36px 16px; text-align: center;
+          cursor: pointer; transition: background .15s, border-color .15s; }
+  .drop:hover, .drop.over { background: var(--drop); border-color: var(--accent); }
+  .drop strong { display: block; font-size: 17px; margin-bottom: 4px; }
+  .drop .hint { color: var(--muted); font-size: 13px; }
+  .drop .file { margin-top: 10px; font-weight: 600; color: var(--accent); word-break: break-all; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  .row label { flex: 1 1 180px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
+           border-radius: 8px; padding: 8px 10px; }
+  button, .btn { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 18px;
+                 background: var(--accent); color: var(--accent-text); cursor: pointer; text-decoration: none;
+                 display: inline-block; }
+  button:disabled { opacity: .45; cursor: default; }
+  .go { width: 100%; margin-top: 18px; padding: 12px; font-size: 16px; }
+  .error { color: var(--err); margin-top: 10px; min-height: 1em; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  .job { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+  .job-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .job-name { font-weight: 600; word-break: break-all; }
+  .job-status { font-size: 13px; white-space: nowrap; color: var(--muted); }
+  .job-status.done { color: var(--ok); } .job-status.failed { color: var(--err); }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; margin: 10px 0 6px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+  .msg { font-size: 13px; color: var(--muted); }
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .link { background: none; color: var(--muted); padding: 0; font-weight: 400; text-decoration: underline; }
+  .warn { color: var(--warn); font-size: 13px; margin: 8px 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>DocLingua</h1>
+
+  <div class="card">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Выбрать файл">
+      <strong>Перетащите файл или нажмите, чтобы выбрать</strong>
+      <span class="hint">PDF, DOCX, TXT, MD</span>
+      <div class="file" id="fileName"></div>
+    </div>
+    <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.markdown" hidden>
+
+    <div class="row">
+      <label>С языка <select id="src"><option value="auto">Определить автоматически</option></select></label>
+      <label>На язык <select id="tgt"></select></label>
+      <label>Движок <select id="engine"></select></label>
+    </div>
+    <button class="go" id="go" disabled>Перевести</button>
+    <div class="error" id="error"></div>
+  </div>
+
+  <h2 id="jobsTitle" hidden>Переводы</h2>
+  <div id="jobs"></div>
+</main>
+
+<script>
+const API = "__API_PREFIX__";
+const $ = (id) => document.getElementById(id);
+const ENGINE_LABELS = {
+  gigachat: "GigaChat",
+  grok: "Grok",
+  opus: "Opus (en-ru)",
+};
+let chosen = null;
+
+function store(ids) { try { localStorage.setItem("doclingua.jobs", JSON.stringify(ids)); } catch (e) {} }
+function stored() { try { return JSON.parse(localStorage.getItem("doclingua.jobs") || "[]"); } catch (e) { return []; } }
+
+function pick(file) {
+  chosen = file || null;
+  $("fileName").textContent = chosen ? `${chosen.name} · ${(chosen.size / 1024 / 1024).toFixed(2)} МБ` : "";
+  $("go").disabled = !chosen;
+  $("error").textContent = "";
+}
+
+const drop = $("drop");
+drop.addEventListener("click", () => $("file").click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+$("file").addEventListener("change", (e) => pick(e.target.files[0]));
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => pick(e.dataTransfer.files[0]));
+
+async function loadMeta() {
+  const [langs, engines] = await Promise.all([
+    fetch(`${API}/languages`).then((r) => r.json()),
+    fetch(`${API}/engines`).then((r) => r.json()),
+  ]);
+  for (const l of langs.languages) {
+    $("src").add(new Option(l.label, l.code));
+    $("tgt").add(new Option(l.label, l.code, l.code === "ru", l.code === "ru"));
+  }
+  for (const [name, info] of Object.entries(engines.engines)) {
+    if (name === "pseudo" || !info.available) continue;
+    $("engine").add(new Option(ENGINE_LABELS[name] || name, name, name === engines.default, name === engines.default));
+  }
+}
+
+$("go").addEventListener("click", async () => {
+  if (!chosen) return;
+  $("go").disabled = true;
+  $("error").textContent = "";
+  const form = new FormData();
+  form.append("file", chosen);
+  form.append("source_lang", $("src").value);
+  form.append("target_lang", $("tgt").value);
+  if ($("engine").value) form.append("engine", $("engine").value);
+  try {
+    const r = await fetch(`${API}/jobs`, { method: "POST", body: form });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || `Ошибка ${r.status}`);
+    store([j.id, ...stored()].slice(0, 20));
+    track(j);
+    pick(null);
+    $("file").value = "";
+  } catch (e) {
+    $("error").textContent = e.message;
+    $("go").disabled = false;
+  }
+});
+
+function card(job) {
+  let el = document.getElementById(`job-${job.id}`);
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "job";
+    el.id = `job-${job.id}`;
+    el.innerHTML = `<div class="job-head"><span class="job-name"></span><span class="job-status"></span></div>
+      <div class="bar"><div></div></div><div class="msg"></div><div class="actions"></div><ul class="warn" hidden></ul>`;
+    el.querySelector(".job-name").textContent = job.filename;
+    $("jobs").prepend(el);
+    $("jobsTitle").hidden = false;
+  }
+  return el;
+}
+
+const STATUS = { queued: "в очереди", running: "переводится", done: "готово", failed: "ошибка" };
+
+function render(job) {
+  const el = card(job);
+  const st = el.querySelector(".job-status");
+  st.textContent = STATUS[job.status] || job.status;
+  st.className = `job-status ${job.status}`;
+  el.querySelector(".bar > div").style.width = `${job.progress || 0}%`;
+  const rep = job.report || {};
+  let msg = job.status === "failed" ? job.error : job.message;
+  if (job.status === "done") {
+    const parts = [rep.engine && `движок: ${rep.engine}`, rep.pages && `страниц: ${rep.pages}`,
+                   rep.seconds != null && `${rep.seconds} с`];
+    msg = parts.filter(Boolean).join(" · ");
+  }
+  el.querySelector(".msg").textContent = msg || "";
+  const actions = el.querySelector(".actions");
+  if (job.status === "done" && !actions.dataset.ready) {
+    actions.dataset.ready = "1";
+    const a = document.createElement("a");
+    a.className = "btn";
+    a.href = `${API}/jobs/${job.id}/result`;
+    a.textContent = `Скачать ${job.result_filename}`;
+    actions.append(a);
+    const warns = rep.warnings || [];
+    if (warns.length) {
+      const ul = el.querySelector(".warn");
+      ul.hidden = false;
+      for (const w of warns) { const li = document.createElement("li"); li.textContent = w; ul.append(li); }
+    }
+  }
+  if ((job.status === "done" || job.status === "failed") && !actions.dataset.del) {
+    actions.dataset.del = "1";
+    const b = document.createElement("button");
+    b.className = "link";
+    b.textContent = "Убрать";
+    b.onclick = async () => {
+      await fetch(`${API}/jobs/${job.id}`, { method: "DELETE" });
+      store(stored().filter((id) => id !== job.id));
+      el.remove();
+      $("jobsTitle").hidden = !$("jobs").children.length;
+    };
+    actions.append(b);
+  }
+}
+
+async function track(job) {
+  render(job);
+  while (job.status === "queued" || job.status === "running") {
+    await new Promise((r) => setTimeout(r, 1000));
+    const r = await fetch(`${API}/jobs/${job.id}`);
+    if (!r.ok) return;
+    job = await r.json();
+    render(job);
+  }
+}
+
+async function restore() {
+  const alive = [];
+  for (const id of stored().slice().reverse()) {  // oldest first: cards are prepended
+    const r = await fetch(`${API}/jobs/${id}`);
+    if (!r.ok) continue;
+    alive.unshift(id);
+    track(await r.json());
+  }
+  store(alive);
+}
+
+loadMeta().catch(() => { $("error").textContent = "Сервис не отвечает. Запущен ли Запуск.bat?"; });
+restore();
+</script>
+</body>
+</html>

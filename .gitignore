@@ -1,0 +1,31 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+
+# Env / secrets
+.env
+
+# Runtime: job files
+var/
+
+# Local models (large)
+models/*/
+
+# Not for the public repo: client integration, test PDFs
+integration/
+tests/test_site_agent.py
+samples/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

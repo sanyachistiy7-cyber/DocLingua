@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doclingua"
+version = "2.0.0"
+description = "PDF / DOCX / TXT / MD translation that keeps the layout (GigaChat / Grok, FastAPI)"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = [
+    "pymupdf>=1.24.10",
+    "python-docx>=1.1",
+    "lxml",
+    "numpy",
+    "fastapi>=0.110",
+    "python-multipart",
+    "httpx",
+    "gigachat>=0.1.30",
+]
+
+[project.optional-dependencies]
+server = ["uvicorn>=0.29", "python-dotenv"]
+ocr = ["paddleocr>=3.0", "paddlepaddle>=3.0", "opencv-python"]
+opus = ["ctranslate2>=4.0", "sentencepiece"]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["doclingua*"]
+
+[tool.setuptools.package-data]
+doclingua = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
